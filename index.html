@@ -108,14 +108,25 @@ nav button i{font-style:normal;font-size:22px;line-height:1}
 nav button.on{color:var(--accent)}
 
 /* Rückgeld */
-#v-change .lbl{margin-top:18px}
+#v-change .lbl{margin-top:14px}
 #v-change .lbl:first-child{margin-top:4px}
-input.cbig{font-size:32px !important;font-weight:700;padding:14px 16px;text-align:right}
-#v-change .chips{margin-top:8px}
-#v-change .chip{flex:1;min-width:0;padding:14px 0}
-.cres{margin-top:22px;padding:20px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line);text-align:center}
+input.cbig{font-size:30px !important;font-weight:700;padding:12px 14px;text-align:right}
+.cpair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#v-change .cpair .lbl{margin-top:14px}
+.pick{padding:10px 14px !important}
+#cBills{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+#cBills .chip{min-width:0;padding:14px 0}
+.picks{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line)}
+.pick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:var(--card)}
+.pick:last-child{border-bottom:0}
+.pick .box{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:grid;place-items:center;font-weight:800}
+.pick.on{background:var(--card2)}
+.pick.on .box{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.cres:not(.ok):not(.short){background:var(--card2)}
+.cres{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:4;margin-top:22px;padding:14px 20px;
+  box-shadow:0 -10px 24px rgba(20,18,15,.9);border-radius:var(--radius);background:var(--card);border:1px solid var(--line);text-align:center}
 .cres span{display:block;color:var(--muted);font-size:15px}
-.cres b{display:block;font-size:48px;line-height:1.1;margin-top:4px}
+.cres b{display:block;font-size:42px;line-height:1.1;margin-top:4px}
 .cres.ok{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .cres.ok span{color:var(--accent-ink)}
 .cres.short b{color:var(--danger)}
@@ -146,12 +157,15 @@ input.cbig{font-size:32px !important;font-weight:700;padding:14px 16px;text-alig
   <section id="v-sum"><div id="sum"></div></section>
 
   <section id="v-change">
-    <label class="lbl" for="cTotal">Kostet zusammen (€)</label>
-    <input class="field cbig" id="cTotal" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0">
-    <div class="chips" id="cLast"></div>
-    <label class="lbl" for="cGiven">Kunde gibt (€)</label>
-    <input class="field cbig" id="cGiven" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0">
+    <div id="cLast"></div>
+    <div class="cpair">
+      <div><label class="lbl" for="cTotal">Kostet (€)</label>
+        <input class="field cbig" id="cTotal" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0"></div>
+      <div><label class="lbl" for="cGiven">Kunde gibt (€)</label>
+        <input class="field cbig" id="cGiven" type="number" inputmode="decimal" min="0" step="0.5" placeholder="0"></div>
+    </div>
     <div class="chips" id="cBills">
+      <button class="chip" data-add="1">+1</button><button class="chip" data-add="2">+2</button>
       <button class="chip" data-add="5">+5</button><button class="chip" data-add="10">+10</button>
       <button class="chip" data-add="20">+20</button><button class="chip" data-add="50">+50</button>
       <button class="chip" data-add="100">+100</button>
@@ -582,23 +596,33 @@ function calcChange(){
   else if (d < 0){ r.classList.add('short'); r.innerHTML = '<span>Es fehlen noch</span><b>' + eur(-d) + '</b>'; }
   else { r.classList.add('ok'); r.innerHTML = '<span>Zurückgeben</span><b>' + eur(d) + '</b>'; }
 }
+const cSel = new Set();
+const recent = () => live().sort((a, b) => b.ts - a.ts).slice(0, 6);
 function renderChange(){
-  const last = live().sort((a, b) => b.ts - a.ts)[0];
-  $('#cLast').innerHTML = last ? '<button class="chip" id="cUseLast">Letzter Verkauf: ' + esc(plabel(last)) + ' · ' + eur(last.qty * last.price) + '</button>' : '';
+  const list = recent();
+  for (const id of [...cSel]) if (!list.some(e => e.id === id)) cSel.delete(id);
+  $('#cLast').innerHTML = list.length ? '<span class="lbl">Letzte Verkäufe antippen, die zusammengehören</span><div class="picks">' +
+    list.map(e => '<button class="pick' + (cSel.has(e.id) ? ' on' : '') + '" data-id="' + e.id + '">' +
+      '<span class="box">' + (cSel.has(e.id) ? '✓' : '') + '</span>' +
+      '<span class="e-time">' + hhmm(e.ts) + '</span>' +
+      '<span class="e-main"><b>' + (e.qty > 1 ? e.qty + '× ' : '') + esc(plabel(e)) + '</b></span>' +
+      '<span class="e-sum">' + eur(e.qty * e.price) + '</span></button>').join('') + '</div>' : '';
   calcChange();
 }
 $('#cTotal').addEventListener('input', calcChange);
 $('#cGiven').addEventListener('input', calcChange);
 $('#cLast').addEventListener('click', ev => {
-  if (ev.target.id !== 'cUseLast') return;
-  const last = live().sort((a, b) => b.ts - a.ts)[0];
-  if (last){ $('#cTotal').value = last.qty * last.price; calcChange(); }
+  const b = ev.target.closest('.pick'); if (!b) return;
+  cSel.has(b.dataset.id) ? cSel.delete(b.dataset.id) : cSel.add(b.dataset.id);
+  const sum = live().filter(e => cSel.has(e.id)).reduce((a, e) => a + e.qty * e.price, 0);
+  $('#cTotal').value = cSel.size ? Math.round(sum * 100) / 100 : '';
+  renderChange();
 });
 $('#cBills').addEventListener('click', ev => {
   const a = ev.target.dataset.add; if (!a) return;
   $('#cGiven').value = num($('#cGiven').value) + +a; calcChange();
 });
-$('#cClear').onclick = () => { $('#cTotal').value = ''; $('#cGiven').value = ''; calcChange(); };
+$('#cClear').onclick = () => { cSel.clear(); $('#cTotal').value = ''; $('#cGiven').value = ''; renderChange(); };
 
 /* Zoomen verhindern (iOS ignoriert user-scalable=no) */
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
