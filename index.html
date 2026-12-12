@@ -188,7 +188,7 @@ function variants(p){
 }
 function subline(p){
   if (p.sub) return p.sub;
-  return [p.colors && p.colors.join(' / '), p.sizes && 'S–XXL'].filter(Boolean).join(' · ');
+  return [p.colors && p.colors.join(' / '), p.sizes && 'S⁠–⁠XXL'].filter(Boolean).join(' · ');
 }
 
 /* ---------- Speicher ---------- */
@@ -407,7 +407,7 @@ $('#editBody').addEventListener('click', ev => {
     e.qty = Math.max(1, parseInt($('#eQty').value) || 1);
     e.price = num($('#ePrice').value);
     e.name = $('#eName').value.trim();
-    const t = new Date($('#eTs').value).getTime(); if (isFinite(t)) e.ts = t;
+    if ($('#eTs').value !== dtLocal(e.ts)){ const t = new Date($('#eTs').value).getTime(); if (isFinite(t)) e.ts = t; }
     e.upd = Date.now(); save(); $('#dlgEdit').close(); renderAll(); toast('Gespeichert');
   }
 });
