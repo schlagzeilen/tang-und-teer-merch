@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#14120f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Merch · Tang und Teer</title>
@@ -12,7 +12,9 @@
   --text:#f3ede4; --muted:#a39886; --accent:#8fc46a; --accent-ink:#10200a;
   --danger:#e0675a; --radius:16px;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input,select,textarea{font-size:16px !important}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font:17px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 button,input,select{font:inherit;color:inherit}
@@ -541,6 +543,10 @@ $('#mWipe').onclick = () => {
 };
 document.querySelectorAll('dialog.sheet:not(#dlgName)').forEach(d =>
   d.addEventListener('click', ev => { if (ev.target === d) d.close(); }));
+
+/* Zoomen verhindern (iOS ignoriert user-scalable=no) */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, {passive:false});
 
 renderAll();
 if (!S.name) askName();
